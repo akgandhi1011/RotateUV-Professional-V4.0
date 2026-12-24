@@ -1,0 +1,134 @@
+name: Build RotateUV Professional V4.0
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/build-windows.yml'
+      - 'README.md'
+      - 'INSTALL_V4.0.txt'
+
+permissions:
+  contents: read
+
+jobs:
+  validate_and_stage:
+    name: Validate on Linux and stage clean sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source on Linux
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Python 3.12 for offline geometry tests
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install numeric test dependencies
+        shell: bash
+        run: |
+          python -m pip install 'numpy>=1.26,<3' 'scipy>=1.12,<2'
+      - name: Compile Linux worker for regression testing only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          g++ -std=c++17 -O2 -DNDEBUG src/autoseam_worker.cpp -o build/RotateUV_AutoSeam_Linux_Test
+          test "$(build/RotateUV_AutoSeam_Linux_Test --version)" = 'RotateUV_AutoSeam 4.0.0'
+      - name: Full offline algorithm and quality validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          W="$(pwd)/build/RotateUV_AutoSeam_Linux_Test"
+          python -I tests/fixtures.py
+          python -I tests/run_regression.py "$W"
+          python -I tests/test_surface_recognition.py "$W"
+          python -I tests/test_stage3_seams.py "$W"
+          python -I tests/test_stage31_mapping_contract.py "$W"
+          python -I tests/test_consolidated_symmetry.py "$W"
+          python -I tests/test_curvature_relief.py "$W"
+          python -I tests/test_distortion.py
+          # Development regression mode: existing defects remain visible.
+          # A separate --strict run rejects known pre-existing UV defects.
+          python -I tests/quality_gate.py "$W"
+      - name: Stage only platform-neutral files for the MSVC runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p stage/src stage/tests stage/tests/assets
+          cp src/autoseam_worker.cpp src/surface_recognition.h src/rounded_box_seams.h stage/src/
+          cp tests/*.py tests/*.json tests/README.md stage/tests/
+          cp tests/assets/README.md stage/tests/assets/
+          # User opt-in only: staging included non-proprietary production OBJ(s).
+          find tests/assets -maxdepth 1 -name '*.obj' -exec cp -t stage/tests/assets {} +
+          cp INSTALL_V4.0.txt RELEASE_NOTES_V4.0.md VALIDATION_V4.0.md THIRD_PARTY_NOTICES.md stage/
+          test -f stage/tests/quality_gate.py && test -f stage/tests/quality_baseline.json
+          test -f stage/tests/test_v40_windows_smoke.py
+      - name: Transfer source to Windows runner
+        uses: actions/upload-artifact@v6
+        with:
+          name: V4.0-internal-source-staging
+          path: stage/
+          if-no-files-found: error
+          retention-days: 1
+
+  build_windows:
+    name: Compile and smoke-test native Windows EXE
+    needs: validate_and_stage
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Receive validated source (avoid invalid-name Windows checkout)
+        uses: actions/download-artifact@v7
+        with:
+          name: V4.0-internal-source-staging
+          path: .
+      - name: Python 3.12 for Windows smoke test
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Compile MSVC x64 binary
+        shell: cmd
+        run: |
+          @echo on
+          if not exist dist mkdir dist
+          set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+          if not exist "%VSWHERE%" exit /b 1
+          "%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath > vsdir.txt
+          if errorlevel 1 exit /b 1
+          set /p VS_DIR=<vsdir.txt
+          if not defined VS_DIR exit /b 1
+          call "%VS_DIR%\Common7\Tools\VsDevCmd.bat" -host_arch=amd64 -arch=amd64
+          if errorlevel 1 exit /b 1
+          cl /nologo /O2 /DNDEBUG /std:c++17 /EHsc /MD src\autoseam_worker.cpp /Fe:dist\RotateUV_AutoSeam.exe
+          if errorlevel 1 exit /b 1
+      - name: Validate the actual native Windows binary
+        shell: pwsh
+        run: |
+          python -I tests/fixtures.py
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture generation failed' }
+          python -I tests/test_v40_windows_smoke.py dist/RotateUV_AutoSeam.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Windows EXE smoke test failed' }
+      - name: Package one EXE plus installation details
+        shell: pwsh
+        run: |
+          Copy-Item INSTALL_V4.0.txt dist\INSTALL_V4.0.txt
+          Copy-Item RELEASE_NOTES_V4.0.md dist\RELEASE_NOTES_V4.0.md
+          Copy-Item VALIDATION_V4.0.md dist\VALIDATION_V4.0.md
+          Copy-Item THIRD_PARTY_NOTICES.md dist\THIRD_PARTY_NOTICES.md
+          $exe = Get-Item 'dist\RotateUV_AutoSeam.exe'
+          if ($exe.Length -lt 10000) { throw 'Unexpectedly small or missing executable' }
+          $sha = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$sha  RotateUV_AutoSeam.exe" | Set-Content 'dist\SHA256SUMS.txt'
+          "RotateUV Professional 4.0.0; commit: $env:GITHUB_SHA; generated by GitHub Actions on windows-latest/MSVC x64" | Set-Content 'dist\BUILD_INFO.txt'
+      - name: Publish verified Windows application artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: RotateUV-Professional-V4.0-Windows
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
