@@ -7,6 +7,8 @@
 // planar-core vertex identity order, not world-axis orientation. Cuts are committed
 // only after six connected, disk-topology islands have been verified.
 // This does not replace a true unfolding optimizer or handle arbitrary fillets.
+#include "rounded_box_polygon_paths.h"
+
 static bool ruvTryRoundedBoxSeams(const ObjMesh&m,const MeshTopo&t,
                                  const std::vector<int>&component,std::set<EdgeKey>&cuts) {
     const RUVSurfaceReport r=ruvRecognizeSurfaces(m,t,component);
@@ -97,6 +99,27 @@ static bool ruvTryRoundedBoxSeams(const ObjMesh&m,const MeshTopo&t,
         if(labels[f0]!=labels[f1])trialCuts.insert(e.key);
     }
     if(trialCuts.empty())return false;
+    // If original polygon boundaries are supplied, a triangulation diagonal
+    // cannot be represented by a UV edge in Unwrap UVW.  Do not silently
+    // discard these essential cuts: replace the whole six-panel seam network
+    // with a connected feature path constrained to native polygon edges.
+    if(m.hasNgons){
+        bool unsuitable=false;
+        for(const auto&e:trialCuts)if(!m.sourceEdges.count({e.a,e.b})){
+            unsuitable=true;break;
+        }
+        if(unsuitable){
+            std::set<EdgeKey> nativePaths;
+            if(!ruvTryPolygonBoundaryPaths(m,t,component,r,nativePaths)){
+                diag("rounded-box: native polygon-path reconstruction rejected");
+                return false;
+            }
+            diag("rounded-box: remapped to native polygon edge paths: " +
+                 std::to_string(nativePaths.size()) + " cuts");
+            cuts=std::move(nativePaths);
+            return true;
+        }
+    }
     // Topology and island count gate: reject fragmented or non-disk regions.
     std::unordered_set<int> cf(component.begin(),component.end());
     auto chartFaces=faceRegionsAfterCuts(m,t,cf,trialCuts);

@@ -19,7 +19,7 @@
 
 namespace fs = std::filesystem;
 
-#define RUV_AUTOSEAM_VERSION "4.0.0"
+#define RUV_AUTOSEAM_VERSION "4.0.1-rc1"
 // Build switch: repair every path, or only the unrecognized fallback.
 #ifndef RUV_DISK_REPAIR_ALL
 #define RUV_DISK_REPAIR_ALL 1
@@ -47,7 +47,16 @@ static double clampd(double v,double a,double b){return std::max(a,std::min(b,v)
 
 struct ObjCorner { int v=0; int vt=0; };
 struct ObjFace { std::array<ObjCorner,3> c{}; };
-struct ObjMesh { std::vector<Vec3> vertices; std::vector<std::array<double,2>> tex; std::vector<ObjFace> faces; };
+struct ObjMesh {
+    std::vector<Vec3> vertices;
+    std::vector<std::array<double,2>> tex;
+    std::vector<ObjFace> faces;
+    // Retain actual source-polygon boundaries.  Triangulation diagonals are
+    // valid solver edges but are NOT selectable edges in an Editable Poly.
+    // Legacy triangle-only OBJ input leaves hasNgons=false and is unchanged.
+    std::set<std::pair<int,int>> sourceEdges;
+    bool hasNgons=false;
+};
 
 struct EdgeKey {
     int a=0,b=0;
@@ -93,8 +102,18 @@ static bool readTriObj(const fs::path&path,ObjMesh&mesh,std::string&err){
             std::vector<ObjCorner> cs; std::string tok;
             while(ss>>tok){int vi=0,vti=0;if(!parseIndexToken(tok,vi,vti)){err="Malformed face token in OBJ.";return false;}
                 if(vi<0) vi=(int)mesh.vertices.size()+vi+1; if(vti<0) vti=(int)mesh.tex.size()+vti+1; cs.push_back({vi,vti});}
-            if(cs.size()!=3){err="RotateUV Feature-Aware worker requires triangulated OBJ input.";return false;}
-            ObjFace f; for(int i=0;i<3;i++) f.c[i]=cs[i]; mesh.faces.push_back(f);
+            if(cs.size()<3 || cs.size()>10000){err="OBJ face must have 3..10000 corners.";return false;}
+            // OBJ vertices are still 1-based.  We preserve this numbering while
+            // triangulating the polygon for the existing C++ planners.
+            if(cs.size()>3) mesh.hasNgons=true;
+            for(size_t k=0;k<cs.size();++k){
+                const int a=cs[k].v,b=cs[(k+1)%cs.size()].v;
+                mesh.sourceEdges.insert(std::make_pair(std::min(a,b),std::max(a,b)));
+            }
+            for(size_t k=1;k+1<cs.size();++k){
+                ObjFace f; f.c={{cs[0],cs[k],cs[k+1]}};
+                mesh.faces.push_back(f);
+            }
         }
     }
     if(mesh.vertices.empty()||mesh.faces.empty()){
@@ -1676,6 +1695,20 @@ int main(int argc,char**argv){
         if(diagnoseSurfaces) ruvPrintSurfaceReport(ruvRecognizeSurfaces(mesh,topo,c),ci);
         auto s=planFeatureAware(mesh,topo,c,prof);
         allCuts.insert(s.begin(),s.end());
+    }
+    // Never emit an unselectable diagonal from the internal n-gon fan.  The
+    // caller's Unwrap UVW polygon-edge topology is authoritative.  A failed
+    // region proposal is safer than silently applying a broken seam network.
+    if(mesh.hasNgons){
+        int forbidden=0;
+        for(const auto&e:allCuts)
+            if(!mesh.sourceEdges.count(std::make_pair(e.a,e.b))) ++forbidden;
+        if(forbidden){
+            std::cerr<<"Native polygon topology conflict: "<<forbidden
+                     <<" seam edges lie on internal triangulation diagonals. "
+                        "No seam file was produced; previous seams are untouched.\n";
+            return 9;
+        }
     }
 
     std::ofstream out(outputPath);

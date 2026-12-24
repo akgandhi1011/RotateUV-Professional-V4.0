@@ -109,7 +109,6 @@ def invalid_input_tests(worker, folder):
         "repeated": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 1 3\n",
         "collinear": "v 0 0 0\nv 1 0 0\nv 2 0 0\nf 1 2 3\n",
         "nan": "v nan 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
-        "quad": "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n",
         "bad_uv": "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nf 1/2 2/1 3/1\n",
         "junk_vertex": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1oops 2 3\n",
         "junk_uv": "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nf 1/1oops 2/1 3/1\n",
@@ -123,7 +122,10 @@ def invalid_input_tests(worker, folder):
     valid = folder / "relative_indices.obj"
     valid.write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1\n")
     call_worker(worker, valid, folder / "relative_indices.seams")
-    print(f"PASS | {len(cases)} malformed OBJ cases rejected; negative OBJ vertex indices accepted")
+    valid_quad = folder / "valid_polygon_quad.obj"
+    valid_quad.write_text("v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n")
+    call_worker(worker, valid_quad, folder / "valid_polygon_quad.seams")
+    print(f"PASS | {len(cases)} malformed OBJ cases rejected; negative indices and n-gon supported")
 
 
 def main():
@@ -135,7 +137,7 @@ def main():
     if not worker.is_file():
         ap.error(f"Worker not found: {worker}")
     version = subprocess.run([str(worker), "--version"], capture_output=True, text=True, timeout=15)
-    if version.returncode or not re.fullmatch(r"RotateUV_AutoSeam 4\.0\.0\s*", version.stdout):
+    if version.returncode or not re.fullmatch(r"RotateUV_AutoSeam 4\.0\.1-rc1\s*", version.stdout):
         raise AssertionError(f"Bad worker version: {version.stdout!r} / {version.stderr!r}")
 
     with tempfile.TemporaryDirectory(prefix="ruv regression ") as td:

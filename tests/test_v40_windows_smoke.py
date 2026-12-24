@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-EXPECTED_VERSION = 'RotateUV_AutoSeam 4.0.0'
+EXPECTED_VERSION = 'RotateUV_AutoSeam 4.0.1-rc1'
 EXPECTED_COUNTS = {'cube': 10, 'cylinder': 49, 'chamfer_box': 7,
                    'annulus': 1, 'hollow_tube': 100}
 
@@ -58,6 +58,22 @@ def main():
             count = check_seams(a, verts)
             assert count == expected, f'{name}: expected {expected} edges, got {count}'
             print(f'PASS Windows {name}: {count} seams, deterministic', flush=True)
+        poly = Path(__file__).resolve().parent/'assets'/'rounded_N1_native_polygon.obj'
+        assert poly.is_file(), 'Linux staging did not include native polygon fixture'
+        p0 = t/'native_polygon.seams'
+        reply = call([worker, poly, p0])
+        assert reply.returncode == 0 and p0.is_file(), \
+            f'Native polygon OBJ failed: {reply.stderr}'
+        P = [list(map(int, ln.split()[1:])) for ln in poly.read_text().splitlines()
+             if ln.startswith('f ')]
+        allowed = {tuple(sorted((face[i],face[(i+1)%len(face)])))
+                   for face in P for i in range(len(face))}
+        chosen = {tuple(sorted(map(int, ln.split()[1:])))
+                  for ln in p0.read_text().splitlines() if ln.startswith('SEAM ')}
+        assert len(chosen)==20, f'Unexpected native polygon seam count: {len(chosen)}'
+        assert chosen <= allowed, f'Worker output non-selectable diagonals: {chosen-allowed}'
+        print('PASS Windows native polygon topology: 20 selectable seam edges')
+
         bad = t/'malformed.obj'
         bad.write_text('v 0 0 0\nf 1 2 3\n')
         got = call([worker, bad, t/'bad.seams'])

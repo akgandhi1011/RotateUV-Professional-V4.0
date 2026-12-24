@@ -1,0 +1,32 @@
+RotateUV 4.0.1-rc1 — DEVELOPMENT BRANCH ONLY
+
+REPLACE files:
+  src/autoseam_worker.cpp
+  src/rounded_box_seams.h
+  .github/workflows/build-windows.yml
+  tests/run_regression.py
+  tests/test_stage3_seams.py
+  tests/test_consolidated_symmetry.py
+  tests/test_v40_windows_smoke.py
+  README.md
+
+ADD files:
+  src/rounded_box_polygon_paths.h
+  tests/test_native_polygon_contract.py
+  optional_maxscripts/Unfold_UV_V401_Native_Polygons_TEST.ms
+  V401_CANDIDATE_README.md
+  GITHUB_UPDATE_V401.txt
+
+UNCHANGED:
+  src/surface_recognition.h
+  tests/quality_gate.py
+  tests/quality_baseline.json
+  all other existing .ms/.mcr/.mse, icons and external libraries
+
+GITHUB ACTIONS: YES, run once on development branch after all files above uploaded.
+WINDOWS ARTIFACT: RotateUV-V4.1-PolygonSafe-Test-Windows
+LOCAL EXE: DO NOT REPLACE PRODUCTION EXE YET. Test separately.
+3DS MAX: Run new .ms test script beside new EXE; leave .mse/.mcr untouched.
+
+This candidate is not a confirmed correction of the visual seam layout. The
+native polygon/triangulation mapping path is new and must be tested inside Max.
