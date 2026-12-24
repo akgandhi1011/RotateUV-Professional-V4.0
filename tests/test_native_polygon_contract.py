@@ -12,6 +12,10 @@ import subprocess
 import sys
 import tempfile
 
+# GitHub Actions runs tests with python -I; isolated mode excludes the
+# script directory from sys.path. Resolve sibling test helpers explicitly.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from rounded_box_stage2 import make_rounded_box, write_obj
 from evaluate import read_obj, read_seams, build_charts, chart_local, chart_topology
 
