@@ -1,0 +1,34 @@
+ROTATEUV AUTOSEAM V4.0.0 — INSTALLATION / GITHUB CHECKLIST
+======================================================
+
+GITHUB REPOSITORY
+  EXTRACT the full repository ZIP and upload its CONTENTS to a clean GitHub
+  repository root. Preserve the hidden .github/workflows/build-windows.yml.
+  Use the main branch. (Do not nest all files in a subfolder.)
+
+  Actions -> Build RotateUV Professional V4.0 -> Run workflow
+  Both jobs must pass. Download ONLY:
+      RotateUV-Professional-V4.0-Windows
+  Internal Linux source-staging artifact is NOT the program.
+
+3DS MAX INSTALLATION
+  1. Close 3ds Max.
+  2. Find the currently used RotateUV_AutoSeam.exe in your UnfoldUV script folder.
+  3. Back it up under a different filename, outside the active EXE name.
+  4. Extract RotateUV_AutoSeam.exe from the Windows artifact.
+  5. Replace ONLY the existing RotateUV_AutoSeam.exe at that EXACT path.
+  6. Restart Max; test Auto Seam -> Analyze -> Preview -> Apply on a duplicate scene.
+
+  Do NOT replace Unfold UV MSE, MCR, icons, or source MAXScript.
+  The optional_maxscripts/ folder in the full source ZIP is reference material.
+
+VERIFY THE DOWNLOADED EXE
+  In Command Prompt opened in its folder:
+       RotateUV_AutoSeam.exe --version
+  Expected: RotateUV_AutoSeam 4.0.0
+  SHA256SUMS.txt in the Windows artifact is the GitHub-built EXE digest.
+
+NOTE ON QUALITY
+  The seam algorithm is preserved from 3.8.5; known pre-existing UV overlap
+  and noisy-geometry defects remain. Offline LSCM is not actual Unfold3D.
+  Retain your old working EXE until your 3ds Max testing succeeds.

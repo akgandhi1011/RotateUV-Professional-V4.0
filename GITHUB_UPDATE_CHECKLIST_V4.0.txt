@@ -1,0 +1,55 @@
+ROTATEUV PROFESSIONAL V4.0 — EXACT GITHUB UPDATE CHECKLIST
+==========================================================
+
+BEST OPTION (new/clean repo):
+  Upload ALL contents of RotateUV_Professional_V4.0_GitHub_Ready.zip at the
+  repository ROOT on the main branch. Preserve .github/workflows/build-windows.yml.
+  No old V3.x files or previous EXE should be copied into the new repo.
+
+IF REUSING YOUR EXISTING GITHUB REPO (use V4.0_Upgrade_Only.zip):
+
+REPLACE these existing files:
+  .github/workflows/build-windows.yml
+  .gitignore
+  src/autoseam_worker.cpp
+  tests/run_regression.py
+  tests/test_stage3_seams.py
+  tests/test_consolidated_symmetry.py
+  tests/README.md
+  README.md
+
+ADD these new files:
+  tests/test_v40_windows_smoke.py
+  INSTALL_V4.0.txt
+  RELEASE_NOTES_V4.0.md
+  VALIDATION_V4.0.md
+  GITHUB_UPDATE_CHECKLIST_V4.0.txt
+
+UNCHANGED in the existing repository (do NOT overwrite):
+  src/surface_recognition.h
+  src/rounded_box_seams.h
+  tests/quality_gate.py
+  tests/quality_baseline.json
+  All other tests and the existing Unfold UV .mse, .mcr, icons.
+
+BEFORE RUNNING ACTIONS:
+  Verify src/ includes all three worker/header source files.
+  Verify tests/ includes quality_gate.py AND quality_baseline.json.
+  Verify .github/workflows/build-windows.yml is at the repo root.
+
+GITHUB ACTIONS RERUN: YES
+  Actions -> Build RotateUV Professional V4.0 -> Run workflow.
+  Both jobs must pass: Linux validation, then Windows compile/smoke test.
+
+DOWNLOAD: RotateUV-Professional-V4.0-Windows
+  Ignore V4.0-internal-source-staging (internal handoff, not a program).
+
+LOCAL EXE REPLACEMENT: YES, ONLY AFTER BOTH JOBS ARE GREEN.
+  Back up existing RotateUV_AutoSeam.exe in active Max scripts folder.
+  Replace ONLY RotateUV_AutoSeam.exe extracted from Windows artifact.
+  Keep the current MSE/MCR/icons/UI untouched.
+
+VERSION CHECK: RotateUV_AutoSeam.exe --version -> RotateUV_AutoSeam 4.0.0
+
+KNOWN LIMIT: v4.0 consolidates the tested 3.8.5 seam algorithm. It DOES NOT
+fix all previously observed UV overlaps or native MaxScript mapping issues.
