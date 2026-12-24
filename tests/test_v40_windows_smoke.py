@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-EXPECTED_VERSION = 'RotateUV_AutoSeam 4.0.1-rc1'
+EXPECTED_VERSION = 'RotateUV_AutoSeam 4.0.2-rc1'
 EXPECTED_COUNTS = {'cube': 10, 'cylinder': 49, 'chamfer_box': 7,
                    'annulus': 1, 'hollow_tube': 100}
 
@@ -74,13 +74,29 @@ def main():
         assert chosen <= allowed, f'Worker output non-selectable diagonals: {chosen-allowed}'
         print('PASS Windows native polygon topology: 20 selectable seam edges')
 
+        maxstyle = Path(__file__).resolve().parent/'assets'/'maxstyle_N16_native_polygon.obj'
+        assert maxstyle.is_file(), 'Linux staging did not include 16-segment chamfer fixture'
+        ns = t/'maxstyle_N16.seams'
+        result = call([worker, maxstyle, ns])
+        assert result.returncode == 0 and ns.is_file(), \
+            f'N16 native polygon seam planning failed: {result.stderr}'
+        faces = [list(map(int, ln.split()[1:])) for ln in maxstyle.read_text().splitlines()
+                 if ln.startswith('f ')]
+        allowed = {tuple(sorted((face[i], face[(i+1) % len(face)])))
+                   for face in faces for i in range(len(face))}
+        selected = {tuple(sorted(map(int, ln.split()[1:])))
+                    for ln in ns.read_text().splitlines() if ln.startswith('SEAM ')}
+        assert len(selected) == 212, f'N16 expected 212 cuts, got {len(selected)}'
+        assert selected <= allowed, 'N16 output contains nonselectable internal diagonals'
+        print('PASS Windows high-resolution native chamferbox: 212 selectable seam cuts')
+
         bad = t/'malformed.obj'
         bad.write_text('v 0 0 0\nf 1 2 3\n')
         got = call([worker, bad, t/'bad.seams'])
         assert got.returncode != 0, 'Malformed OBJ unexpectedly accepted'
         got = call([worker, '--stage32-feature-net'])
         assert got.returncode != 0, 'Unsafe experimental routing flag unexpectedly accepted'
-    print('PASS V4.0 Windows native binary checks', flush=True)
+    print('PASS V4.0.2 Windows native binary checks', flush=True)
     return 0
 
 

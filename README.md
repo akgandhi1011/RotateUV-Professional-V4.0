@@ -86,3 +86,9 @@ See [V401_CANDIDATE_README.md](V401_CANDIDATE_README.md). This branch uses
 `4.0.1-rc1` and includes an independent `.ms` test harness. Existing V4.0
 production behaviour remains the reference and should not be replaced until
 interactive testing succeeds.
+
+### V4.0.2 development candidate
+
+See [`V402_RELEASE_NOTES.md`](V402_RELEASE_NOTES.md) for the complete tested
+seam-consistency fix, exact GitHub paths and limitations. This candidate has
+not yet passed live 3ds Max validation and is not production approved.

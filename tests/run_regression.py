@@ -137,7 +137,7 @@ def main():
     if not worker.is_file():
         ap.error(f"Worker not found: {worker}")
     version = subprocess.run([str(worker), "--version"], capture_output=True, text=True, timeout=15)
-    if version.returncode or not re.fullmatch(r"RotateUV_AutoSeam 4\.0\.1-rc1\s*", version.stdout):
+    if version.returncode or not re.fullmatch(r"RotateUV_AutoSeam 4\.0\.2-rc1\s*", version.stdout):
         raise AssertionError(f"Bad worker version: {version.stdout!r} / {version.stderr!r}")
 
     with tempfile.TemporaryDirectory(prefix="ruv regression ") as td:

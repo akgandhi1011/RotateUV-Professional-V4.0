@@ -106,7 +106,7 @@ def main():
     args = parser.parse_args()
     worker = args.worker.resolve()
     version = subprocess.run([str(worker), '--version'], capture_output=True, text=True, timeout=10)
-    if version.returncode or version.stdout.strip() != 'RotateUV_AutoSeam 4.0.1-rc1':
+    if version.returncode or version.stdout.strip() != 'RotateUV_AutoSeam 4.0.2-rc1':
         raise AssertionError(f'Wrong worker: {version.stdout!r}')
     forbidden = subprocess.run([str(worker), '--stage32-feature-net'], capture_output=True, text=True, timeout=10)
     if forbidden.returncode == 0 or 'retired' not in forbidden.stderr:

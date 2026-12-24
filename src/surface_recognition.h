@@ -201,10 +201,10 @@ static RUVSurfaceReport ruvRecognizeSurfaces(const ObjMesh &m, const MeshTopo &t
     // This removes a tessellation-sensitive binary topology condition rather
     // than tuning the normal classification thresholds.
     out.roundedBox=(out.primaryPlanes==6 && out.filletBands==12 &&
-                    out.cornerPatches==8 && out.filletRegionComponents==12 &&
+                    out.cornerPatches==8 && out.filletRegionComponents>=12 &&
                     out.cornerRegionComponents>=8 && out.primaryAreaFraction>0.27);
     out.chamferBox=(!out.roundedBox && out.primaryPlanes==6 &&
-                    out.filletBands==12 && out.filletRegionComponents==12 &&
+                    out.filletBands==12 && out.filletRegionComponents>=12 &&
                     out.cornerPatches==0 && out.transitionFaces>0 &&
                     out.primaryAreaFraction>0.27);
     return out;
