@@ -33,10 +33,68 @@ static bool ruvTryRingLockedNativePaths(const ObjMesh&m,const MeshTopo&t,
         for(size_t v=0;v<nv;++v)if(used[v])coord[a][v]-=mid[a];
         low[a]-=mid[a]; high[a]-=mid[a];
     }
-    const int axis=(span[0]<=span[1] && span[0]<=span[2])?0:
-                   ((span[1]<=span[2])?1:2);
-    const int u=(axis+1)%3, w=(axis+2)%3;
     const double scale=std::max({span[0],span[1],span[2]});
+    // A ChamferBox is formed by sweeping complete cross-section rings along
+    // its structural extrusion axis.  The shortest bounding-box dimension is
+    // NOT necessarily that axis (e.g. a tall, narrow user ChamferBox).  Each
+    // other axis may have two polygon cycles at its planar cap shoulders, but
+    // only the extrusion axis has a whole *sequence* of complete cycles through
+    // both fillets.  Recognize that topological evidence before choosing the
+    // cap axis.  Merely selecting the shortest axis can give six valid charts
+    // with seam loops on the wrong faces, so the old disk check missed it.
+    //
+    // Count only native-edge simple cycles that span BOTH transverse box
+    // extents.  Their existence and number do not depend on an odd/even
+    // middle fillet segment.  The old shortest-span rule is a deterministic
+    // tie-break for N=1 (or genuinely ambiguous geometry), retaining the
+    // established low-segment layout.
+    auto completeCrossSectionCycles=[&](int candidate)->int {
+        const int a=(candidate+1)%3, b=(candidate+2)%3;
+        const double tol=std::max(scale*0.00012,span[candidate]*1.e-7);
+        std::vector<std::vector<int>> planar(nv);
+        for(const auto&e:m.sourceEdges){
+            const int x=e.first-1, y=e.second-1;
+            if(x<0||y<0||(size_t)x>=nv||(size_t)y>=nv||!used[x]||!used[y])continue;
+            if(std::abs(coord[candidate][x]-coord[candidate][y])<=tol){
+                planar[x].push_back(y);planar[y].push_back(x);
+            }
+        }
+        std::vector<unsigned char> seen(nv,0);
+        int complete=0;
+        for(size_t seed=0;seed<nv;++seed){
+            if(!used[seed]||seen[seed]||planar[seed].size()!=2)continue;
+            std::queue<int> q;q.push((int)seed);seen[seed]=1;
+            size_t count=0;bool simple=true;
+            double stationLo=1.e100,stationHi=-1.e100;
+            double alo=1.e100,ahi=-1.e100,blo=1.e100,bhi=-1.e100;
+            while(!q.empty()){
+                const int v=q.front();q.pop();++count;
+                if(planar[v].size()!=2)simple=false;
+                stationLo=std::min(stationLo,coord[candidate][v]);
+                stationHi=std::max(stationHi,coord[candidate][v]);
+                alo=std::min(alo,coord[a][v]);ahi=std::max(ahi,coord[a][v]);
+                blo=std::min(blo,coord[b][v]);bhi=std::max(bhi,coord[b][v]);
+                for(int next:planar[v])if(!seen[next]){
+                    seen[next]=1;q.push(next);
+                }
+            }
+            if(simple&&count>=8&&stationHi-stationLo<=tol*1.8&&
+               ahi-alo>=span[a]*0.65 && bhi-blo>=span[b]*0.65)++complete;
+        }
+        return complete;
+    };
+    const int shortestAxis=(span[0]<=span[1] && span[0]<=span[2])?0:
+                           ((span[1]<=span[2])?1:2);
+    int axis=shortestAxis;
+    int bestRingCount=completeCrossSectionCycles(axis);
+    for(int a=0;a<3;++a)if(a!=axis){
+        const int rings=completeCrossSectionCycles(a);
+        if(rings>bestRingCount){bestRingCount=rings;axis=a;}
+    }
+    if(axis!=shortestAxis)
+        diag("rounded-box: structural extrusion axis chosen by " +
+             std::to_string(bestRingCount) + " complete native cross-section cycles");
+    const int u=(axis+1)%3, w=(axis+2)%3;
     const double at=std::max(scale*0.00012,span[axis]*1.e-7);
 
     // Recover the two straight-body stations from the actual long extrusion

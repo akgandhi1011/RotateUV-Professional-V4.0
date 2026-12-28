@@ -156,6 +156,39 @@ def main():
               'fillet columns, pose/mirror invariance at N=3/8/16/32')
         print(f'PASS {len(SEGMENTS)} Max-style fillet resolutions; '
               f'max relative physical seam-length drift {max_drift:.2%}')
+
+        # Regression for the artist-reported failure: cross-section extrusion
+        # need NOT be the shortest bounding-box dimension.  In this procedural
+        # ChamferBox, X is narrower than Y, but Y is still the structural ring
+        # direction.  The original shortest-span heuristic placed two complete
+        # loops on the wrong X-facing caps and passed the old six-disk test.
+        # Odd/even cases both require complete Y-station loops, native edges,
+        # four vertical connectors, and rotation/mirror-stable vertex IDs.
+        for n in (2, 3, 4, 5, 6, 8, 10, 16, 32):
+            obj = td / f'extruded_y_not_shortest_N{n}.obj'
+            verts, faces = write_model(obj, n,
+                                       core=(0.10, 0.32, 0.90), radius=0.040)
+            seam_path = td / f'extruded_y_not_shortest_N{n}.seams'
+            seams = run(worker, obj, seam_path)
+            assert_complete_native_rings(n, verts, seams)
+            if n in (3, 8, 16):
+                assert_pose_invariant(worker, obj, verts, faces, seams)
+            bad_edges = seams - polygon_edges(faces)
+            if bad_edges:
+                raise AssertionError(f'Non-shortest-axis N={n}: '
+                                     f'{len(bad_edges)} non-native seams')
+            V, F = read_obj(obj)
+            charts, start, dsu, _ = build_charts(V, F, seams)
+            if len(charts) != 6:
+                raise AssertionError(f'Non-shortest-axis N={n}: '
+                                     f'expected six charts, got {len(charts)}')
+            for chart in charts:
+                P, triangles = chart_local(V, F, chart, start, dsu)
+                if chart_topology(P, triangles) != (1, 1):
+                    raise AssertionError(f'Non-shortest-axis N={n}: non-disk chart')
+            print(f'PASS extruded-Y, X-shortest N={n:2}: {len(seams)} seams, '
+                  'two complete Y loops, four connected paths, six disk charts',
+                  flush=True)
     return 0
 
 
