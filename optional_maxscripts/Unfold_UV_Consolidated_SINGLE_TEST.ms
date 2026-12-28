@@ -3791,26 +3791,112 @@ fn RotateUV_Open =
             local m = undefined
             try(m = snapshotAsMesh node)catch(m = undefined)
             if m == undefined then return #(false, "Could not create a temporary mesh snapshot.", 0, 0)
-
-            local out = undefined
-            try(out = createFile outPath)catch(out = undefined)
-            if out == undefined then
-            (
-                try(delete m)catch()
-                return #(false, "Could not create the temporary OBJ file.", 0, 0)
-            )
-
             local nv = 0
             local nf = 0
             try(nv = getNumVerts m)catch(nv = 0)
             try(nf = getNumFaces m)catch(nf = 0)
             if nv < 3 or nf < 1 then
             (
-                try(close out)catch()
                 try(delete m)catch()
                 return #(false, "The mesh has no usable triangles.", nv, nf)
             )
 
+            local polyCount = 0
+            try(polyCount = uv.numberPolygons())catch(polyCount = 0)
+            if polyCount < 1 then
+            (
+                try(delete m)catch()
+                return #(false, "Unwrap UVW has no geometry polygons.", nv, nf)
+            )
+            local polygonLoops = #()
+            local allGood = true
+            local failure = ""
+            local fanTris = 0
+            for f = 1 to polyCount while allGood do
+            (
+                local n = 0
+                try(n = uv.numberPointsInFace f)catch(n = 0)
+                if n < 3 then
+                (
+                    allGood = false
+                    failure = "An Unwrap geometry polygon has fewer than three corners."
+                )
+                else
+                (
+                    local vs = #()
+                    for k = 1 to n while allGood do
+                    (
+                        local g = 0
+                        try(g = uv.getVertexGeomIndexFromFace f k)catch(g = 0)
+                        if g < 1 or g > nv then
+                        (
+                            allGood = false
+                            failure = "Unwrap geometry vertex indices do not match the evaluated mesh."
+                        )
+                        else if (findItem vs g) > 0 then
+                        (
+                            allGood = false
+                            failure = "An Unwrap polygon contains repeated geometry vertices."
+                        )
+                        else append vs g
+                    )
+                    if allGood do
+                    (
+                        append polygonLoops vs
+                        fanTris += n - 2
+                    )
+                )
+            )
+            -- A fundamental mismatch here indicates a modifier-stack change.
+            -- Refuse to emit misleading seam IDs instead of silently dropping cuts.
+            if not allGood then
+            (
+                try(delete m)catch()
+                return #(false, failure, nv, nf)
+            )
+            if fanTris < 1 then
+            (
+                try(delete m)catch()
+                return #(false, "No triangulatable Unwrap geometry polygons.", nv, nf)
+            )
+
+            -- Guard against badly mismatched vertex numbering: compare the
+            -- aggregate area of the snapshot triangles against face-loop fans
+            -- assembled from the same snapshot vertex positions.
+            local snapshotArea = 0.0
+            for f = 1 to nf do
+            (
+                local tri = getFace m f
+                local a = getVert m (tri.x as integer)
+                local b = getVert m (tri.y as integer)
+                local c = getVert m (tri.z as integer)
+                snapshotArea += 0.5 * (length (cross (b-a) (c-a)))
+            )
+            local polyArea = 0.0
+            for vs in polygonLoops do
+            (
+                local a = getVert m vs[1]
+                for k = 2 to (vs.count - 1) do
+                (
+                    local b = getVert m vs[k]
+                    local c = getVert m vs[k+1]
+                    polyArea += 0.5 * (length (cross (b-a) (c-a)))
+                )
+            )
+            if (snapshotArea <= 0.0 or polyArea <= 0.0 or ((abs (snapshotArea - polyArea)) > (snapshotArea * 0.05))) then
+            (
+                try(delete m)catch()
+                return #(false, "Snapshot/Unwrap polygon geometry mismatch. No seams generated.", nv, nf)
+            )
+
+            local out = undefined
+            try(out = createFile outPath)catch(out = undefined)
+            if out == undefined then
+            (
+                try(delete m)catch()
+                return #(false, "Could not create temporary OBJ.", nv, nf)
+            )
+            local writeOK = true
             try
             (
                 for i = 1 to nv do
@@ -3818,22 +3904,23 @@ fn RotateUV_Open =
                     local p = getVert m i
                     format "v % % %\n" p.x p.y p.z to:out
                 )
-                for f = 1 to nf do
+                for vs in polygonLoops do
                 (
-                    local tri = getFace m f
-                    format "f % % %\n" (tri.x as integer) (tri.y as integer) (tri.z as integer) to:out
+                    format "f" to:out
+                    for g in vs do format " %" g to:out
+                    format "\n" to:out
                 )
             )
-            catch
-            (
-                try(close out)catch()
-                try(delete m)catch()
-                return #(false, "Failed while writing temporary triangulated OBJ.", nv, nf)
-            )
-
+            catch(writeOK = false)
             try(close out)catch()
             try(delete m)catch()
-            #(true, "", nv, nf)
+            if not writeOK then
+            (
+                try(deleteFile outPath)catch()
+                return #(false, "Could not export Unwrap native polygon topology.", nv, nf)
+            )
+            format "[Unfold UV AutoSeam] Native polygon OBJ export: % polygons, % geometry vertices, % fan triangles, file=%\n" polyCount nv fanTris outPath
+            #(true, "Native polygon input, " + polyCount as string + " faces", nv, fanTris)
         )
 
         fn nativeAutoSeamReadResult resultPath =
@@ -4023,6 +4110,7 @@ fn RotateUV_Open =
                     )
                     else
                     (
+                        format "[Unfold UV AutoSeam] Worker EXE path: %\n" worker
                         local tempDir = (getDir #temp) + "\\RotateUVAutoSeam\\"
                         makeDir tempDir all:true
                         local tag = (timestamp()) as string
@@ -4063,6 +4151,7 @@ fn RotateUV_Open =
                                     try(nFaces = uv.numberPolygons())catch(nFaces = 0)
                                     seamAnalysisFaceCount = nFaces
                                     seamAnalysisValid = (seamMapCoverageOK seamSuggestedGeomPairs)
+                                    format "[Unfold UV AutoSeam] Proposed geometric seams: %, UV preview edges: %, complete mapping: %\n" seamSuggestedGeomPairs.count mappedCount seamAnalysisValid
                                     result = seamAnalysisValid
 
                                     if seamAnalysisValid then
