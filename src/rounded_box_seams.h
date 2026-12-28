@@ -13,6 +13,16 @@ static bool ruvTryRoundedBoxSeams(const ObjMesh&m,const MeshTopo&t,
                                  const std::vector<int>&component,std::set<EdgeKey>&cuts) {
     const RUVSurfaceReport r=ruvRecognizeSurfaces(m,t,component);
     if(!r.roundedBox) return false;
+    // Native face loops are authoritative for Editable Poly meshes. Compare
+    // the legacy and ring-locked feature networks before applying any cuts;
+    // the new solver only replaces the old one when it clearly improves the
+    // entire seam network. All choices remain on original polygon edges.
+    if(m.hasNgons){
+        std::set<EdgeKey> nativePaths;
+        if(ruvTryPolygonBoundaryPaths(m,t,component,r,nativePaths)){
+            cuts=std::move(nativePaths);return true;
+        }
+    }
     std::vector<int> labels(m.faces.size(),-1);
     for(int f:component) {
         const Vec3 n=t.faceNormal[f];

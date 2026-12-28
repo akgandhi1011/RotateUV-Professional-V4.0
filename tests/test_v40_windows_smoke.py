@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-EXPECTED_VERSION = 'RotateUV_AutoSeam 4.0.2-rc1'
+EXPECTED_VERSION = 'RotateUV_AutoSeam 4.0.3-optionA-rc1'
 EXPECTED_COUNTS = {'cube': 10, 'cylinder': 49, 'chamfer_box': 7,
                    'annulus': 1, 'hollow_tube': 100}
 
@@ -86,9 +86,26 @@ def main():
                    for face in faces for i in range(len(face))}
         selected = {tuple(sorted(map(int, ln.split()[1:])))
                     for ln in ns.read_text().splitlines() if ln.startswith('SEAM ')}
-        assert len(selected) == 212, f'N16 expected 212 cuts, got {len(selected)}'
+        assert len(selected) == 204, f'N16 expected 204 cuts, got {len(selected)}'
         assert selected <= allowed, 'N16 output contains nonselectable internal diagonals'
-        print('PASS Windows high-resolution native chamferbox: 212 selectable seam cuts')
+
+        # Old V4.0.2 produced 212 valid selectable cuts but switched ring
+        # levels near corners. Six topological disks alone did not catch it.
+        V=[tuple(map(float,ln.split()[1:4])) for ln in
+           maxstyle.read_text().splitlines() if ln.startswith('v ')]
+        planes={'top':set(),'bottom':set()}
+        flat_counts={'top':0,'bottom':0}
+        for a,b in selected:
+            ya,yb=V[a-1][1],V[b-1][1]
+            if abs(ya-yb)<1e-7:
+                side='top' if (ya+yb)>0 else 'bottom'
+                planes[side].add(round((ya+yb)*0.5,6))
+                flat_counts[side]+=1
+        assert len(planes['top'])==len(planes['bottom'])==1, \
+            f'N16 seam loop changes axial level: {planes}'
+        assert flat_counts=={'top':68,'bottom':68}, \
+            f'N16 fillet rings incomplete: {flat_counts}'
+        print('PASS Windows high-resolution native chamferbox: 204 selectable seam cuts')
 
         bad = t/'malformed.obj'
         bad.write_text('v 0 0 0\nf 1 2 3\n')
@@ -96,7 +113,7 @@ def main():
         assert got.returncode != 0, 'Malformed OBJ unexpectedly accepted'
         got = call([worker, '--stage32-feature-net'])
         assert got.returncode != 0, 'Unsafe experimental routing flag unexpectedly accepted'
-    print('PASS V4.0.2 Windows native binary checks', flush=True)
+    print('PASS V4.0.3 Option A Windows native binary checks', flush=True)
     return 0
 
 

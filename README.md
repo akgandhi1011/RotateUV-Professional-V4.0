@@ -92,3 +92,12 @@ interactive testing succeeds.
 See [`V402_RELEASE_NOTES.md`](V402_RELEASE_NOTES.md) for the complete tested
 seam-consistency fix, exact GitHub paths and limitations. This candidate has
 not yet passed live 3ds Max validation and is not production approved.
+
+
+### V4.0.3 Option A test candidate — native fillet-loop routing
+
+See [`V403_OPTION_A_README.md`](V403_OPTION_A_README.md). This change locks
+closed cap seam loops to complete original polygon-edge rings and connects
+four consistent fillet columns; it does not add geometry, alter MAXScript
+interfaces, or claim perfect agreement with every authored reference.
+V4.0.2 remains the rollback baseline until validated in 3ds Max.

@@ -1,0 +1,45 @@
+ROTATEUV V4.0.3 OPTION A -- EXACT GITHUB UPDATE (FROM V4.0.2)
+
+REPLACE:
+  .github/workflows/build-windows.yml
+  src/autoseam_worker.cpp
+  src/rounded_box_polygon_paths.h
+  src/rounded_box_seams.h
+  tests/run_regression.py
+  tests/test_stage3_seams.py
+  tests/test_consolidated_symmetry.py
+  tests/test_v40_windows_smoke.py
+  tests/test_max_style_chamferbox.py
+  README.md
+  tests/README.md
+
+ADD:
+  V403_OPTION_A_README.md
+  GITHUB_UPDATE_V403.txt (this checklist, documentation only)
+
+KEEP UNCHANGED:
+  src/surface_recognition.h
+  tests/quality_gate.py
+  tests/quality_baseline.json
+  optional_maxscripts/Unfold_UV_V401_Native_Polygons_TEST.ms
+  all other tests, scripts, UI assets, .mse, .mcr, and icons
+
+GITHUB ACTIONS:
+  YES. Commit the listed files together on a development branch.
+  For manual runs GitHub needs the workflow on the default branch;
+  alternatively push the branch and ensure the workflow push trigger covers it.
+  Workflow: Build RotateUV 4.0.3 Option A - Native Fillet Loops
+  Artifact: RotateUV-V4.0.3-OptionA-Windows
+  EXE version: RotateUV_AutoSeam 4.0.3-optionA-rc1
+
+LOCAL INSTALLATION:
+  DO NOT replace the production EXE yet. Place the Windows-compiled test
+  RotateUV_AutoSeam.exe beside the unchanged
+  Unfold_UV_V401_Native_Polygons_TEST.ms in a separate test folder.
+  Run that .ms in 3ds Max 2026 via Scripting > Run Script. Test on duplicate
+  scenes with fresh UVs. Only ONE RotateUV_AutoSeam.exe in the test folder.
+  Test 3, 6, 8, 10, 16 and 32 fillet segments.
+
+NOTE: The quality-gate update DOES NOT change the algorithm; this Option A
+release changes geometric seam routing on n-gon rounded-box inputs.
+The approved test2 reference still matches 41/44 of its desired seam edges.

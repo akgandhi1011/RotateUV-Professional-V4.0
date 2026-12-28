@@ -1,10 +1,273 @@
+// Option A: unchanged geometry, native-polygon-edge six-panel unwrap.
+// Recognize actual closed feature loops around both rounded caps, lock every
+// seam on each cap to ONE ring, and connect both rings via four continuous
+// fillet columns. This removes the odd/even zigzags introduced when independent
+// Dijkstra searches are allowed to change fillet rings at corners.
+//
+// Conservative: requires a long straight body, two planar cap rings and four
+// native-edge longitudinal paths. Everything is checked transactionally. A
+// non-extruded, skewed, open, or irregular object falls through to the prior
+// general solver rather than receiving invented cuts. No new mesh vertices.
+static bool ruvTryRingLockedNativePaths(const ObjMesh&m,const MeshTopo&t,
+    const std::vector<int>&component,const RUVSurfaceReport&rep,
+    std::set<EdgeKey>&result)
+{
+    if(!m.hasNgons || !rep.roundedBox || component.empty()) return false;
+    const size_t nv=m.vertices.size();
+    std::vector<unsigned char> used(nv,0);
+    for(int f:component)for(const auto&corner:m.faces[f].c)used[corner.v-1]=1;
+
+    std::array<std::vector<double>,3> coord;
+    std::array<double,3> low,high,mid,span;
+    for(int a=0;a<3;++a){
+        coord[a].resize(nv);
+        low[a]=std::numeric_limits<double>::infinity();
+        high[a]=-low[a];
+        for(size_t v=0;v<nv;++v)if(used[v]){
+            const double d=dot(m.vertices[v],rep.axes[a]);
+            coord[a][v]=d;
+            low[a]=std::min(low[a],d);high[a]=std::max(high[a],d);
+        }
+        if(!std::isfinite(low[a])||high[a]<=low[a])return false;
+        mid[a]=0.5*(low[a]+high[a]);span[a]=high[a]-low[a];
+        for(size_t v=0;v<nv;++v)if(used[v])coord[a][v]-=mid[a];
+        low[a]-=mid[a]; high[a]-=mid[a];
+    }
+    const int axis=(span[0]<=span[1] && span[0]<=span[2])?0:
+                   ((span[1]<=span[2])?1:2);
+    const int u=(axis+1)%3, w=(axis+2)%3;
+    const double scale=std::max({span[0],span[1],span[2]});
+    const double at=std::max(scale*0.00012,span[axis]*1.e-7);
+
+    // Recover the two straight-body stations from the actual long extrusion
+    // edges. This provides the fillet radius/phase without counting segments.
+    double axialLength=-1.0,bodyHi=0.0,bodyLo=0.0;
+    for(const auto&e:m.sourceEdges){
+        const int a=e.first-1,b=e.second-1;
+        if(a<0 || b<0 || (size_t)a>=nv ||(size_t)b>=nv ||!used[a]||!used[b])continue;
+        const double da=std::abs(coord[axis][a]-coord[axis][b]);
+        const double lateral=std::hypot(coord[u][a]-coord[u][b],
+                                        coord[w][a]-coord[w][b]);
+        if(da<span[axis]*0.35 || lateral>da*0.03)continue;
+        if(da>axialLength){
+            axialLength=da;
+            bodyHi=std::max(coord[axis][a],coord[axis][b]);
+            bodyLo=std::min(coord[axis][a],coord[axis][b]);
+        }
+    }
+    if(axialLength<0)return false;
+    const double rHi=high[axis]-bodyHi,rLo=bodyLo-low[axis];
+    if(rHi<scale*1.e-4 || rLo<scale*1.e-4)return false;
+    if(rHi>span[axis]*0.45 || rLo>span[axis]*0.45)return false;
+
+    // The maximum transverse extent of the flat cap polygon identifies the
+    // inner rectangle. Every rounded cross-section lies outside this core.
+    std::array<double,2> core={0.,0.};
+    int capCount=0;
+    for(size_t v=0;v<nv;++v)if(used[v]&&
+           std::abs(coord[axis][v]-high[axis])<=at){
+        core[0]=std::max(core[0],std::abs(coord[u][v]));
+        core[1]=std::max(core[1],std::abs(coord[w][v]));
+        ++capCount;
+    }
+    if(capCount<4 || core[0]<scale*0.01 || core[1]<scale*0.01)return false;
+
+    // A native ring is a simple connected polygon-edge cycle contained in one
+    // axial plane. Mesh triangulation diagonals are never considered here.
+    std::vector<std::vector<int>> horizontal(nv);
+    for(const auto&e:m.sourceEdges){
+        const int a=e.first-1,b=e.second-1;
+        if(a<0 || b<0 || (size_t)a>=nv || (size_t)b>=nv || !used[a]||!used[b])continue;
+        if(std::abs(coord[axis][a]-coord[axis][b])<=at){
+            horizontal[a].push_back(b);
+            horizontal[b].push_back(a);
+        }
+    }
+    struct Ring {
+        double level=0.,theta=0.;
+        std::vector<int> verts;
+        std::set<EdgeKey> edges;
+    };
+    std::vector<Ring> rings;
+    std::vector<unsigned char> visited(nv,0);
+    for(size_t seed=0;seed<nv;++seed)if(used[seed] && !visited[seed]
+                                          && horizontal[seed].size()==2){
+        std::queue<int> q;
+        q.push((int)seed);visited[seed]=1;
+        std::vector<int> group;
+        double gl=std::numeric_limits<double>::infinity(),gh=-gl;
+        bool simple=true;
+        while(!q.empty()){
+            const int a=q.front();q.pop();group.push_back(a);
+            gl=std::min(gl,coord[axis][a]);gh=std::max(gh,coord[axis][a]);
+            if(horizontal[a].size()!=2)simple=false;
+            for(int b:horizontal[a])if(!visited[b]){
+                visited[b]=1;q.push(b);
+            }
+        }
+        if(!simple||group.size()<8 || gh-gl>at*1.8)continue;
+        // Reject a small isolated cap ornament: the loop must go around both
+        // complete transverse dimensions to form a true panel boundary.
+        double ulo=1.e100,uhi=-1.e100,wlo=1.e100,whi=-1.e100;
+        Ring ring;ring.verts=group;ring.level=0.5*(gl+gh);
+        for(int a:group){
+            ulo=std::min(ulo,coord[u][a]);uhi=std::max(uhi,coord[u][a]);
+            wlo=std::min(wlo,coord[w][a]);whi=std::max(whi,coord[w][a]);
+            for(int b:horizontal[a])ring.edges.insert(EdgeKey(a+1,b+1));
+        }
+        if(uhi-ulo<span[u]*0.65 || whi-wlo<span[w]*0.65)continue;
+        rings.push_back(std::move(ring));
+    }
+    if(rings.size()<2)return false;
+
+    // Choose a matched pair of loops as close as the tessellation permits to
+    // 45 degrees through the cap fillet. With odd N there is no 45-degree
+    // mesh edge; deterministic tie breaking favours the body-facing ring.
+    constexpr double PI=3.14159265358979323846, IDEAL=PI/4.0;
+    int topIdx=-1, botIdx=-1;
+    double topScore=1e100,botScore=1e100;
+    for(size_t i=0;i<rings.size();++i){
+        auto &r=rings[i];
+        if(r.level>=bodyHi-at && r.level<=high[axis]+at){
+            const double s=clampd((r.level-bodyHi)/rHi,0.,1.);
+            r.theta=std::asin(s);
+            const double score=std::abs(r.theta-IDEAL)+0.018*r.theta;
+            if(score<topScore){topScore=score;topIdx=(int)i;}
+        }
+        if(r.level<=bodyLo+at && r.level>=low[axis]-at){
+            const double s=clampd((bodyLo-r.level)/rLo,0.,1.);
+            const double theta=std::asin(s);
+            const double score=std::abs(theta-IDEAL)+0.018*theta;
+            if(score<botScore){botScore=score;botIdx=(int)i;}
+        }
+    }
+    if(topIdx<0||botIdx<0||topIdx==botIdx)return false;
+    const Ring &top=rings[topIdx],&bottom=rings[botIdx];
+    if(top.verts.size()!=bottom.verts.size())return false;
+
+    // For every geometric corner, select the SAME fillet column in both
+    // rings; each candidate is scored by its curvature phase. For even N,
+    // the exact 45-degree column wins. For odd N, one adjacent native-edge
+    // column wins deterministically on both caps and on all corresponding
+    // corners. Never create an edge across a quad just to hit 45 degrees.
+    std::vector<std::vector<std::pair<int,double>>> cornerTop(4),cornerBottom(4);
+    auto collect=[&](const Ring&r,
+                     std::vector<std::vector<std::pair<int,double>>>&out){
+        for(int v:r.verts){
+            const int su=coord[u][v]>=0.?1:-1,sw=coord[w][v]>=0.?1:-1;
+            const int idx=(su>0?1:0)|(sw>0?2:0);
+            const double du=su*coord[u][v]-core[0];
+            const double dw=sw*coord[w][v]-core[1];
+            if(du<-at*2||dw<-at*2)continue;
+            const double du0=std::max(0.,du),dw0=std::max(0.,dw);
+            if(std::hypot(du0,dw0)<std::min(rHi,rLo)*0.15)continue;
+            const double phase=std::atan2(dw0,du0);
+            out[idx].push_back({v,phase});
+        }
+    };
+    collect(top,cornerTop);collect(bottom,cornerBottom);
+
+    // Source-edge adjacency is the *only* admissible routing graph.
+    std::vector<std::vector<int>> edges(nv);
+    for(const auto &e:m.sourceEdges){
+        int a=e.first-1,b=e.second-1;
+        if(a>=0&&b>=0&&(size_t)a<nv&&(size_t)b<nv&&used[a]&&used[b]){
+            edges[a].push_back(b);edges[b].push_back(a);
+        }
+    }
+    std::set<EdgeKey> candidate=top.edges;
+    candidate.insert(bottom.edges.begin(),bottom.edges.end());
+    const double verticalTol=std::max(scale*1.e-9,at*0.035);
+    const bool preferSmallPhase=core[0]>core[1];
+    for(int ci=0;ci<4;++ci){
+        const auto &A=cornerTop[ci],&B=cornerBottom[ci];
+        if(A.empty()||B.empty())return false;
+        double best=1e100,chosenPhi=0.;int start=-1,goal=-1;
+        for(const auto&a:A)for(const auto&b:B){
+            const double mismatch=std::abs(a.second-b.second);
+            if(mismatch>0.025)continue;
+            const double bias=(preferSmallPhase?1.:-1.)*0.0015;
+            const double sc=std::abs(a.second-IDEAL)+
+                std::abs(b.second-IDEAL)+6.*mismatch+bias*(a.second+b.second);
+            if(sc<best-1.e-12 ||(std::abs(sc-best)<=1.e-12 &&
+                (start<0||std::make_pair(a.first,b.first)<std::make_pair(start,goal)))){
+                best=sc;start=a.first;goal=b.first;
+                chosenPhi=0.5*(a.second+b.second);
+            }
+        }
+        if(start<0)return false;
+        // Estimate one discrete arc step, then stay within a quarter of it:
+        // switching to the neighbouring fillet lane is NOT permitted.
+        double nearest=PI/2.;
+        for(const auto&a:A)if(a.first!=start)
+            nearest=std::min(nearest,std::abs(a.second-chosenPhi));
+        const double angleTol=clampd(nearest*0.30,0.008,0.20);
+        const int su=(ci&1)?1:-1,sw=(ci&2)?1:-1;
+        auto vertexPhase=[&](int vertex,double &phi)->bool{
+            if(su*coord[u][vertex]<core[0]-at*2 ||
+               sw*coord[w][vertex]<core[1]-at*2)return false;
+            const double a=std::max(0.,su*coord[u][vertex]-core[0]);
+            const double b=std::max(0.,sw*coord[w][vertex]-core[1]);
+            if(std::hypot(a,b)<std::min(rHi,rLo)*0.15)return false;
+            phi=std::atan2(b,a);
+            return std::abs(phi-chosenPhi)<angleTol;
+        };
+        using Q=std::pair<double,int>;
+        std::priority_queue<Q,std::vector<Q>,std::greater<Q>> pq;
+        std::vector<double> costs(nv,std::numeric_limits<double>::infinity());
+        std::vector<int> parent(nv,-1);
+        costs[start]=0.;pq.push({0.,start});
+        while(!pq.empty()){
+            const Q cur=pq.top();pq.pop();
+            const int v=cur.second;
+            if(cur.first>costs[v]+1.e-12)continue;
+            if(v==goal)break;
+            for(int other:edges[v]){
+                if(coord[axis][other]>=coord[axis][v]-verticalTol)continue;
+                double ph=0.;
+                if(!vertexPhase(other,ph))continue;
+                const double step=len(m.vertices[other]-m.vertices[v]);
+                const double nd=cur.first+step*(1.+0.15*std::pow(
+                    (ph-chosenPhi)/std::max(angleTol,1.e-9),2));
+                if(nd<costs[other]-1.e-12){
+                    costs[other]=nd;parent[other]=v;pq.push({nd,other});
+                }
+            }
+        }
+        if(!std::isfinite(costs[goal]))return false;
+        int v=goal;size_t steps=0;
+        while(v!=start){
+            if(++steps>nv ||parent[v]<0)return false;
+            candidate.insert(EdgeKey(v+1,parent[v]+1));v=parent[v];
+        }
+    }
+
+    // Topological acceptance is mandatory, not a preference score. Every cut
+    // must exist in the native Editable Poly edge graph; the six resulting
+    // regions must each be connected topological disks.
+    for(const auto&e:candidate)
+        if(!m.sourceEdges.count(std::make_pair(e.a,e.b)))return false;
+    const std::unordered_set<int> rf(component.begin(),component.end());
+    const auto charts=faceRegionsAfterCuts(m,t,rf,candidate);
+    if(charts.size()!=6)return false;
+    for(const auto&chart:charts){
+        long long chi=0;int loops=0;
+        regionCutTopology(m,t,chart,candidate,chi,loops);
+        if(chi!=1||loops!=1)return false;
+    }
+    result=std::move(candidate);
+    diag("rounded-box: Option A locked two complete native cap loops and "
+         "four continuous fillet columns, cuts="+std::to_string(result.size()));
+    return true;
+}
+
 // Topology-preserving rounded-box path candidate for n-gon OBJ input.
 // The MAXScript can export original Unwrap geometry face loops, preserving
 // polygon boundaries and vertex numbering.  We route 12 complete fillet
 // mid-lines ONLY along real polygon boundary edges, avoiding non-selectable
 // tessellation diagonals. This function is deliberately not entered by
 // historical triangle-only OBJ callers.
-static bool ruvTryPolygonBoundaryPaths(const ObjMesh&m,const MeshTopo&t,
+static bool ruvTryLegacyPolygonBoundaryPaths(const ObjMesh&m,const MeshTopo&t,
     const std::vector<int>&component,const RUVSurfaceReport&rep,
     std::set<EdgeKey>&result)
 {
@@ -250,4 +513,40 @@ static bool ruvTryPolygonBoundaryPaths(const ObjMesh&m,const MeshTopo&t,
     }
     result=std::move(originalCuts);
     return true;
+}
+
+// Transactional Option A selection. Preserve all already-coherent historical
+// layouts, especially the approved low-segment reference. Replace a layout
+// only when the native ring-locked cut is demonstrably simpler in both the
+// number of selectable edges and the measured physical seam length. This
+// prevents even/high segment fillets from switching polygon columns while
+// avoiding a rewrite of the desirable 1/3/4/6-segment seam arrangement.
+static bool ruvTryPolygonBoundaryPaths(const ObjMesh&m,const MeshTopo&t,
+    const std::vector<int>&component,const RUVSurfaceReport&rep,
+    std::set<EdgeKey>&result)
+{
+    std::set<EdgeKey>ringCuts,legacyCuts;
+    const bool ringOK=ruvTryRingLockedNativePaths(m,t,component,rep,ringCuts);
+    const bool legacyOK=ruvTryLegacyPolygonBoundaryPaths(m,t,component,rep,legacyCuts);
+    if(ringOK && legacyOK){
+        auto lengthOf=[&](const std::set<EdgeKey>&es)->double{
+            double sum=0.;
+            for(const auto&e:es)sum+=len(m.vertices[e.a-1]-m.vertices[e.b-1]);
+            return sum;
+        };
+        if(ringCuts.size()<legacyCuts.size() &&
+           lengthOf(ringCuts)<=lengthOf(legacyCuts)*(1.+1.e-6)){
+            diag("rounded-box Option A accepted ring-locked net: "+
+                 std::to_string(legacyCuts.size())+" -> "+
+                 std::to_string(ringCuts.size())+" native cuts");
+            result=std::move(ringCuts);
+        }else{
+            diag("rounded-box Option A retained coherent prior native net");
+            result=std::move(legacyCuts);
+        }
+        return true;
+    }
+    if(ringOK){result=std::move(ringCuts);return true;}
+    if(legacyOK){result=std::move(legacyCuts);return true;}
+    return false;
 }

@@ -20,3 +20,10 @@ primitive seam counts, determinism and malformed-input handling.
 
 Do not commit generated `fx/`, `corpus/`, `work/` directories. The private OBJ
 used during development is NOT included in this repository.
+
+
+Option A parity gate: `python -I tests/test_max_style_chamferbox.py <worker>`
+asserts exactly one planar native seam loop per rounded cap for segment counts
+1/2/3/4/5/6/8/10/16/32, four continuous edge-column connections, rotation
+and mirror invariance for selected resolutions, six topological disks and
+no original-quad diagonals. The earlier V4.0.2 worker fails this gate at N=8.
