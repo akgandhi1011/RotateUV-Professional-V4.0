@@ -7,6 +7,7 @@ on:
     paths:
       - 'src/**'
       - 'tests/**'
+      - 'optional_maxscripts/Unfold_UV_Consolidated_SINGLE_TEST.ms'
       - '.github/workflows/build-windows.yml'
       - 'README.md'
       - 'INSTALL_V4.0.txt'
@@ -74,7 +75,7 @@ jobs:
           from chamferbox_maxstyle import write_model
           write_model('stage/tests/assets/maxstyle_N16_native_polygon.obj', 16, decimals=4)
           PY
-          cp optional_maxscripts/Unfold_UV_V401_Native_Polygons_TEST.ms stage/
+          cp optional_maxscripts/Unfold_UV_Consolidated_SINGLE_TEST.ms stage/
           # User opt-in only: staging included non-proprietary production OBJ(s).
           find tests/assets -maxdepth 1 -name '*.obj' -exec cp -t stage/tests/assets {} +
           cp THIRD_PARTY_NOTICES.md V403_OPTION_A_README.md stage/
@@ -128,7 +129,7 @@ jobs:
       - name: Package one EXE plus installation details
         shell: pwsh
         run: |
-          Copy-Item Unfold_UV_V401_Native_Polygons_TEST.ms dist\Unfold_UV_V401_Native_Polygons_TEST.ms
+          Copy-Item Unfold_UV_Consolidated_SINGLE_TEST.ms dist\Unfold_UV_Consolidated_SINGLE_TEST.ms
           Copy-Item THIRD_PARTY_NOTICES.md dist\THIRD_PARTY_NOTICES.md
           Copy-Item V403_OPTION_A_README.md dist\V403_OPTION_A_README.md
           $exe = Get-Item 'dist\RotateUV_AutoSeam.exe'
