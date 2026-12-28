@@ -1,0 +1,98 @@
+provided OBJ: AKG LOOP REPAIR | REPAIRED | Replaced fragmented fillet bands with two complete horizontal perimeter loops and four connected vertical paths.
+  seams 54 -> 44 | islands 6 -> 6 | seam endpoints 2 -> 0
+  upper ring 11/16 -> full; lower ring 11/16 -> full; 4 connectors containing 12 edges
+  axis [0,1,0], stations 9.237,8.7377
+worker-file postprocess hook: repaired and idempotent
+segments= 1 axis=0 rot=0 tri=0 UNCHANGED:   seams 28 -> 28 | islands 1 -> 1 | seam endpoints 24 -> 24
+segments= 1 axis=0 rot=1 tri=0 UNCHANGED:   seams 28 -> 28 | islands 1 -> 1 | seam endpoints 24 -> 24
+segments= 1 axis=0 rot=0 tri=1 UNCHANGED:   seams 28 -> 28 | islands 1 -> 1 | seam endpoints 24 -> 24
+segments= 1 axis=0 rot=1 tri=1 UNCHANGED:   seams 28 -> 28 | islands 1 -> 1 | seam endpoints 24 -> 24
+segments= 1 axis=1 rot=0 tri=0 UNCHANGED:   seams 28 -> 28 | islands 1 -> 1 | seam endpoints 24 -> 24
+segments= 1 axis=1 rot=1 tri=0 UNCHANGED:   seams 28 -> 28 | islands 1 -> 1 | seam endpoints 24 -> 24
+segments= 1 axis=1 rot=0 tri=1 UNCHANGED:   seams 28 -> 28 | islands 1 -> 1 | seam endpoints 24 -> 24
+segments= 1 axis=1 rot=1 tri=1 UNCHANGED:   seams 28 -> 28 | islands 1 -> 1 | seam endpoints 24 -> 24
+segments= 1 axis=2 rot=0 tri=0 UNCHANGED:   seams 28 -> 28 | islands 1 -> 1 | seam endpoints 24 -> 24
+segments= 1 axis=2 rot=1 tri=0 UNCHANGED:   seams 28 -> 28 | islands 1 -> 1 | seam endpoints 24 -> 24
+segments= 1 axis=2 rot=0 tri=1 UNCHANGED:   seams 28 -> 28 | islands 1 -> 1 | seam endpoints 24 -> 24
+segments= 1 axis=2 rot=1 tri=1 UNCHANGED:   seams 28 -> 28 | islands 1 -> 1 | seam endpoints 24 -> 24
+segments= 3 axis=0 rot=0 tri=0 PASS:   seams 44 -> 44 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 3 axis=0 rot=1 tri=0 PASS:   seams 44 -> 44 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 3 axis=0 rot=0 tri=1 PASS:   seams 44 -> 44 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 3 axis=0 rot=1 tri=1 PASS:   seams 44 -> 44 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 3 axis=1 rot=0 tri=0 PASS:   seams 44 -> 44 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 3 axis=1 rot=1 tri=0 PASS:   seams 44 -> 44 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 3 axis=1 rot=0 tri=1 PASS:   seams 44 -> 44 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 3 axis=1 rot=1 tri=1 PASS:   seams 44 -> 44 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 3 axis=2 rot=0 tri=0 PASS:   seams 44 -> 44 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 3 axis=2 rot=1 tri=0 PASS:   seams 44 -> 44 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 3 axis=2 rot=0 tri=1 PASS:   seams 44 -> 44 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 3 axis=2 rot=1 tri=1 PASS:   seams 44 -> 44 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 4 axis=0 rot=0 tri=0 PASS:   seams 52 -> 52 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 4 axis=0 rot=1 tri=0 PASS:   seams 52 -> 52 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 4 axis=0 rot=0 tri=1 PASS:   seams 52 -> 52 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 4 axis=0 rot=1 tri=1 PASS:   seams 52 -> 52 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 4 axis=1 rot=0 tri=0 PASS:   seams 52 -> 52 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 4 axis=1 rot=1 tri=0 PASS:   seams 52 -> 52 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 4 axis=1 rot=0 tri=1 PASS:   seams 52 -> 52 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 4 axis=1 rot=1 tri=1 PASS:   seams 52 -> 52 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 4 axis=2 rot=0 tri=0 PASS:   seams 52 -> 52 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 4 axis=2 rot=1 tri=0 PASS:   seams 52 -> 52 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 4 axis=2 rot=0 tri=1 PASS:   seams 52 -> 52 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 4 axis=2 rot=1 tri=1 PASS:   seams 52 -> 52 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 5 axis=0 rot=0 tri=0 PASS:   seams 60 -> 60 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 5 axis=0 rot=1 tri=0 PASS:   seams 60 -> 60 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 5 axis=0 rot=0 tri=1 PASS:   seams 60 -> 60 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 5 axis=0 rot=1 tri=1 PASS:   seams 60 -> 60 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 5 axis=1 rot=0 tri=0 PASS:   seams 60 -> 60 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 5 axis=1 rot=1 tri=0 PASS:   seams 60 -> 60 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 5 axis=1 rot=0 tri=1 PASS:   seams 60 -> 60 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 5 axis=1 rot=1 tri=1 PASS:   seams 60 -> 60 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 5 axis=2 rot=0 tri=0 PASS:   seams 60 -> 60 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 5 axis=2 rot=1 tri=0 PASS:   seams 60 -> 60 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 5 axis=2 rot=0 tri=1 PASS:   seams 60 -> 60 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 5 axis=2 rot=1 tri=1 PASS:   seams 60 -> 60 | islands 1 -> 6 | seam endpoints 24 -> 0
+segments= 8 axis=0 rot=0 tri=0 PASS:   seams 84 -> 84 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments= 8 axis=0 rot=1 tri=0 PASS:   seams 84 -> 84 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments= 8 axis=0 rot=0 tri=1 PASS:   seams 84 -> 84 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments= 8 axis=0 rot=1 tri=1 PASS:   seams 84 -> 84 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments= 8 axis=1 rot=0 tri=0 PASS:   seams 84 -> 84 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments= 8 axis=1 rot=1 tri=0 PASS:   seams 84 -> 84 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments= 8 axis=1 rot=0 tri=1 PASS:   seams 84 -> 84 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments= 8 axis=1 rot=1 tri=1 PASS:   seams 84 -> 84 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments= 8 axis=2 rot=0 tri=0 PASS:   seams 84 -> 84 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments= 8 axis=2 rot=1 tri=0 PASS:   seams 84 -> 84 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments= 8 axis=2 rot=0 tri=1 PASS:   seams 84 -> 84 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments= 8 axis=2 rot=1 tri=1 PASS:   seams 84 -> 84 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=16 axis=0 rot=0 tri=0 PASS:   seams 148 -> 148 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=16 axis=0 rot=1 tri=0 PASS:   seams 148 -> 148 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=16 axis=0 rot=0 tri=1 PASS:   seams 148 -> 148 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=16 axis=0 rot=1 tri=1 PASS:   seams 148 -> 148 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=16 axis=1 rot=0 tri=0 PASS:   seams 148 -> 148 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=16 axis=1 rot=1 tri=0 PASS:   seams 148 -> 148 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=16 axis=1 rot=0 tri=1 PASS:   seams 148 -> 148 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=16 axis=1 rot=1 tri=1 PASS:   seams 148 -> 148 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=16 axis=2 rot=0 tri=0 PASS:   seams 148 -> 148 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=16 axis=2 rot=1 tri=0 PASS:   seams 148 -> 148 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=16 axis=2 rot=0 tri=1 PASS:   seams 148 -> 148 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=16 axis=2 rot=1 tri=1 PASS:   seams 148 -> 148 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=32 axis=0 rot=0 tri=0 PASS:   seams 276 -> 276 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=32 axis=0 rot=1 tri=0 PASS:   seams 276 -> 276 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=32 axis=0 rot=0 tri=1 PASS:   seams 276 -> 276 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=32 axis=0 rot=1 tri=1 PASS:   seams 276 -> 276 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=32 axis=1 rot=0 tri=0 PASS:   seams 276 -> 276 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=32 axis=1 rot=1 tri=0 PASS:   seams 276 -> 276 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=32 axis=1 rot=0 tri=1 PASS:   seams 276 -> 276 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=32 axis=1 rot=1 tri=1 PASS:   seams 276 -> 276 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=32 axis=2 rot=0 tri=0 PASS:   seams 276 -> 276 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=32 axis=2 rot=1 tri=0 PASS:   seams 276 -> 276 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=32 axis=2 rot=0 tri=1 PASS:   seams 276 -> 276 | islands 1 -> 6 | seam endpoints 32 -> 0
+segments=32 axis=2 rot=1 tri=1 PASS:   seams 276 -> 276 | islands 1 -> 6 | seam endpoints 32 -> 0
+completed rings left unchanged: 1
+completed rings left unchanged: 3
+completed rings left unchanged: 5
+completed rings left unchanged: 8
+completed rings left unchanged: 16
+completed rings left unchanged: 32
+negative open/nonmanifold mesh protected
+negative circular-cylinder mesh protected
+REGRESSION COMPLETE
